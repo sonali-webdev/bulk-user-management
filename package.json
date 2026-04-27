@@ -1,0 +1,24 @@
+{
+  "name": "bulk-user-management",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start":       "node src/app.js",
+    "dev":         "nodemon src/app.js",
+    "seed":        "node scripts/seedDatabase.js",
+    "export:bson": "mongodump --uri=YOUR_ATLAS_URI/Bulk_Management --out=./db_backup --verbose",
+    "export:json": "mongoexport --uri=YOUR_ATLAS_URI/Bulk_Management --collection=users --out=./users.json --jsonArray --pretty",
+    "export:all":  "npm run export:bson && npm run export:json"
+  },
+  "dependencies": {
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.1.5",
+    "helmet": "^7.1.0",
+    "mongoose": "^8.0.3",
+    "morgan": "^1.10.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}

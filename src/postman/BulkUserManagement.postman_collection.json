@@ -1,0 +1,510 @@
+{
+  "info": {
+    "name": "Bulk User Management System",
+    "description": "Complete API test collection for Bulk User Management System",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "bulk-user-mgmt-v1"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "item": [
+        {
+          "name": "Root Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/",
+            "description": "Check if API is running"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Success true', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "User API Health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('API operational', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Bulk Create Users",
+      "item": [
+        {
+          "name": "Bulk Create - 3 Users (Small Test)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/users/bulk-create",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"fullName\": \"Alice Johnson\",\n    \"email\": \"alice.johnson@gmail.com\",\n    \"phone\": \"1234567890\",\n    \"walletBalance\": 500.00,\n    \"isBlocked\": false,\n    \"kycStatus\": \"Approved\",\n    \"deviceInfo\": {\n      \"ipAddress\": \"192.168.1.10\",\n      \"deviceType\": \"Mobile\",\n      \"os\": \"Android\"\n    }\n  },\n  {\n    \"fullName\": \"Bob Smith\",\n    \"email\": \"bob.smith@yahoo.com\",\n    \"phone\": \"9876543210\",\n    \"walletBalance\": 1200.50,\n    \"isBlocked\": false,\n    \"kycStatus\": \"Pending\",\n    \"deviceInfo\": {\n      \"ipAddress\": \"10.0.0.5\",\n      \"deviceType\": \"Desktop\",\n      \"os\": \"Windows\"\n    }\n  },\n  {\n    \"fullName\": \"Carol White\",\n    \"email\": \"carol.white@outlook.com\",\n    \"phone\": \"5551234567\",\n    \"walletBalance\": 0,\n    \"isBlocked\": true,\n    \"kycStatus\": \"Rejected\",\n    \"deviceInfo\": {\n      \"ipAddress\": \"172.16.0.1\",\n      \"deviceType\": \"Mobile\",\n      \"os\": \"iOS\"\n    }\n  }\n]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Success is true', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.true;",
+                  "});",
+                  "pm.test('Inserted count matches', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.inserted).to.equal(3);",
+                  "});",
+                  "pm.test('Response has meta', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.meta).to.have.property('executionTimeMs');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bulk Create - Duplicate Test (Should Partially Fail)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/users/bulk-create",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"fullName\": \"Alice Johnson\",\n    \"email\": \"alice.johnson@gmail.com\",\n    \"phone\": \"1234567890\"\n  },\n  {\n    \"fullName\": \"New User One\",\n    \"email\": \"newuser001@gmail.com\",\n    \"phone\": \"1112223333\",\n    \"kycStatus\": \"Approved\"\n  }\n]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 207 (Partial)', () => pm.response.to.have.status(207));",
+                  "pm.test('Has duplicate errors', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.duplicateErrors).to.be.an('array');",
+                  "  pm.expect(json.data.duplicateErrors.length).to.be.greaterThan(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bulk Create - Validation Error Test",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/users/bulk-create",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"fullName\": \"AB\",\n    \"email\": \"invalid-email\",\n    \"phone\": \"abc123\"\n  }\n]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Has validation errors', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.false;",
+                  "  pm.expect(json.validationErrors).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bulk Create - Empty Array Test",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/users/bulk-create",
+            "body": {
+              "mode": "raw",
+              "raw": "[]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Success is false', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Bulk Update Users",
+      "item": [
+        {
+          "name": "Bulk Update - KYC Status",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/users/bulk-update",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"email\": \"alice.johnson@gmail.com\",\n    \"updates\": {\n      \"kycStatus\": \"Approved\",\n      \"walletBalance\": 1500.00\n    }\n  },\n  {\n    \"email\": \"bob.smith@yahoo.com\",\n    \"updates\": {\n      \"isBlocked\": true,\n      \"kycStatus\": \"Rejected\"\n    }\n  },\n  {\n    \"email\": \"carol.white@outlook.com\",\n    \"updates\": {\n      \"isBlocked\": false,\n      \"walletBalance\": 250.75,\n      \"deviceInfo\": {\n        \"deviceType\": \"Desktop\",\n        \"os\": \"macOS\",\n        \"ipAddress\": \"192.168.2.100\"\n      }\n    }\n  }\n]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Success is true', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.true;",
+                  "});",
+                  "pm.test('Modified count > 0', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.modified).to.be.greaterThan(0);",
+                  "});",
+                  "pm.test('Has executionTimeMs', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.meta.executionTimeMs).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bulk Update - Non-Existent User",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/users/bulk-update",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"email\": \"doesnotexist@nowhere.com\",\n    \"updates\": {\n      \"kycStatus\": \"Approved\"\n    }\n  }\n]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('notFound count is 1', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.notFound).to.equal(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bulk Update - Restricted Field Test",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/users/bulk-update",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"email\": \"alice.johnson@gmail.com\",\n    \"updates\": {\n      \"_id\": \"fakeid123\",\n      \"email\": \"hacker@evil.com\"\n    }\n  }\n]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('All entries invalid', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bulk Update - Empty Array",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/users/bulk-update",
+            "body": {
+              "mode": "raw",
+              "raw": "[]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Success is false', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Get Users",
+      "item": [
+        {
+          "name": "Get All Users (Default Pagination)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has users array', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.users).to.be.an('array');",
+                  "});",
+                  "pm.test('Has pagination', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.pagination).to.have.property('totalUsers');",
+                  "  pm.expect(json.data.pagination).to.have.property('currentPage');",
+                  "  pm.expect(json.data.pagination).to.have.property('totalPages');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Users - Filter Blocked",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/users?isBlocked=true&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"],
+              "query": [
+                { "key": "isBlocked", "value": "true" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('All users are blocked', () => {",
+                  "  const json = pm.response.json();",
+                  "  json.data.users.forEach(u => pm.expect(u.isBlocked).to.be.true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Users - Filter KYC Approved",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/users?kycStatus=Approved&limit=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"],
+              "query": [
+                { "key": "kycStatus", "value": "Approved" },
+                { "key": "limit", "value": "5" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('All users have Approved KYC', () => {",
+                  "  const json = pm.response.json();",
+                  "  json.data.users.forEach(u => pm.expect(u.kycStatus).to.equal('Approved'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get User By Email",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/alice.johnson@gmail.com"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has user data', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data).to.have.property('email');",
+                  "  pm.expect(json.data.email).to.equal('alice.johnson@gmail.com');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get User By Email - Not Found",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/notexist@nowhere.com"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Success is false', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Stats & Indexes",
+      "item": [
+        {
+          "name": "Get Database Stats",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has stats data', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data).to.have.property('totalUsers');",
+                  "  pm.expect(json.data).to.have.property('indexes');",
+                  "  pm.expect(json.data).to.have.property('kycDistribution');",
+                  "});",
+                  "pm.test('Has indexes', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data.indexes).to.be.an('array');",
+                  "  pm.expect(json.data.indexes.length).to.be.greaterThan(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Cleanup (Dev Only)",
+      "item": [
+        {
+          "name": "Delete All Users",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/users/all",
+            "description": "WARNING: Deletes all users. Dev environment only."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has deletedCount', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('deletedCount');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
